@@ -16,6 +16,8 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
 import com.wattwise.R;
+import com.wattwise.concurrency.AlertMonitorThread;
+import com.wattwise.concurrency.ReadingQueue;
 import com.wattwise.data.ReadingRepository;
 import com.wattwise.exception.InvalidReadingException;
 import com.wattwise.logic.ReadingValidator;
@@ -29,6 +31,7 @@ import java.util.Locale;
 
 /**
  * Daily entry screen: allows the user to save a meter reading or undo the last one.
+ * New readings are pushed to ReadingQueue for AlertMonitorThread to process.
  */
 public class DailyEntryFragment extends Fragment {
 
@@ -43,6 +46,9 @@ public class DailyEntryFragment extends Fragment {
     private ReadingRepository readingRepository;
     private ReadingValidator validator;
     private long userId;
+
+    private ReadingQueue readingQueue;
+    private AlertMonitorThread alertThread;
 
     @Nullable
     @Override
@@ -72,10 +78,23 @@ public class DailyEntryFragment extends Fragment {
         String today = new SimpleDateFormat("dd MMM yyyy", Locale.US).format(new Date());
         etDate.setText(today);
 
+        // Start the alert monitor thread
+        readingQueue = new ReadingQueue(10);
+        alertThread = new AlertMonitorThread(requireContext(), readingQueue, userId);
+        alertThread.start();
+
         updatePreviousAndRecent();
 
         btnSaveReading.setOnClickListener(v -> saveReading());
         tvUndo.setOnClickListener(v -> undoLastReading());
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        if (alertThread != null) {
+            alertThread.stopMonitoring();
+        }
     }
 
     private void updatePreviousAndRecent() {
@@ -126,6 +145,13 @@ public class DailyEntryFragment extends Fragment {
 
         MeterReading reading = new MeterReading(0, userId, date, newReading, units);
         readingRepository.insert(reading);
+
+        // Push to queue so AlertMonitorThread checks for high usage
+        try {
+            readingQueue.put(reading);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
 
         tvCalculation.setText("Today: " + String.format(Locale.US, "%.0f", units) + " kWh");
         etMeterReading.setText("");

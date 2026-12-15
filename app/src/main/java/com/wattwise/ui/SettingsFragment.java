@@ -18,6 +18,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
+import com.wattwise.LabDemoActivity;
 import com.wattwise.LoginActivity;
 import com.wattwise.R;
 import com.wattwise.data.SettingsRepository;
@@ -29,7 +30,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Settings screen: shows tariff slabs and charges; allows editing budget/threshold, opening profile, and logout.
+ * Settings screen: shows tariff slabs and charges; allows editing budget/threshold,
+ * opening profile, running lab demos, and logging out.
  */
 public class SettingsFragment extends Fragment {
 
@@ -55,6 +57,7 @@ public class SettingsFragment extends Fragment {
         tvSettingsInfo = view.findViewById(R.id.tvSettingsInfo);
         Button btnEditBudget = view.findViewById(R.id.btnEditBudget);
         Button btnProfile = view.findViewById(R.id.btnProfile);
+        Button btnLabDemos = view.findViewById(R.id.btnLabDemos);
         Button btnLogout = view.findViewById(R.id.btnLogout);
 
         loadSettingsInfo();
@@ -66,6 +69,11 @@ public class SettingsFragment extends Fragment {
                         .replace(R.id.fragmentContainer, new ProfileFragment())
                         .addToBackStack(null)
                         .commit());
+
+        btnLabDemos.setOnClickListener(v -> {
+            Intent intent = new Intent(requireContext(), LabDemoActivity.class);
+            startActivity(intent);
+        });
 
         btnLogout.setOnClickListener(v -> logout());
     }
@@ -118,7 +126,7 @@ public class SettingsFragment extends Fragment {
         layout.addView(etThreshold);
 
         new AlertDialog.Builder(requireContext())
-                .setTitle("Edit budget & alert")
+                .setTitle("Edit budget and alert")
                 .setView(layout)
                 .setPositiveButton("Save", (dialog, which) -> {
                     try {
