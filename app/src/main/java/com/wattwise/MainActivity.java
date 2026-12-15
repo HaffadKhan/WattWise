@@ -7,15 +7,14 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentTransaction;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.wattwise.ui.AppliancesFragment;
 import com.wattwise.ui.DailyEntryFragment;
 import com.wattwise.ui.DashboardFragment;
-import com.wattwise.ui.DevicesPlaceholderFragment;
-import com.wattwise.ui.ReportsPlaceholderFragment;
-import com.wattwise.ui.TipsPlaceholderFragment;
+import com.wattwise.ui.ReportsFragment;
+import com.wattwise.ui.TipsFragment;
 
 /**
  * Main host activity with bottom navigation.
- * Switches between Dashboard, Daily Entry, Reports, Devices, and Tips.
  */
 public class MainActivity extends AppCompatActivity {
 
@@ -34,11 +33,11 @@ public class MainActivity extends AppCompatActivity {
             } else if (id == R.id.nav_add) {
                 loadFragment(new DailyEntryFragment());
             } else if (id == R.id.nav_reports) {
-                loadFragment(new ReportsPlaceholderFragment());
+                loadFragment(new ReportsFragment());
             } else if (id == R.id.nav_devices) {
-                loadFragment(new DevicesPlaceholderFragment());
+                loadFragment(new AppliancesFragment());
             } else if (id == R.id.nav_tips) {
-                loadFragment(new TipsPlaceholderFragment());
+                loadFragment(new TipsFragment());
             }
             return true;
         });
