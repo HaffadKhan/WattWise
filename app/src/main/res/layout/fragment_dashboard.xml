@@ -11,74 +11,108 @@
         android:layout_height="wrap_content"
         android:padding="16dp">
 
-        <!-- Greeting & Name -->
+        <!-- Profile avatar (initials) -->
+        <TextView
+            android:id="@+id/tvProfileAvatar"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/avatar_bg"
+            android:gravity="center"
+            android:text="TU"
+            android:textColor="@color/blue_accent"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <!-- Greeting + Name -->
         <TextView
             android:id="@+id/tvGreeting"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Good evening"
+            android:layout_marginStart="10dp"
+            android:text="Good night,"
             android:textColor="?android:attr/textColorSecondary"
             android:textSize="12sp"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
+            app:layout_constraintStart_toEndOf="@id/tvProfileAvatar"
+            app:layout_constraintTop_toTopOf="@id/tvProfileAvatar" />
 
         <TextView
             android:id="@+id/tvUserName"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginStart="10dp"
+            android:layout_marginTop="1dp"
             android:text="Test User"
             android:textColor="?android:attr/textColorPrimary"
-            android:textSize="20sp"
+            android:textSize="18sp"
             android:textStyle="bold"
-            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintStart_toEndOf="@id/tvProfileAvatar"
             app:layout_constraintTop_toBottomOf="@id/tvGreeting" />
 
-        <!-- Settings + Theme icons -->
-        <TextView
-            android:id="@+id/tvSettingsLink"
+        <!-- Right side: theme toggle + settings -->
+        <LinearLayout
+            android:id="@+id/headerRightRow"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="4dp"
-            android:padding="6dp"
-            android:text="⚙"
-            android:textColor="@color/blue_accent"
-            android:textSize="20sp"
-            app:layout_constraintBottom_toBottomOf="@id/tvUserName"
-            app:layout_constraintEnd_toStartOf="@id/tvThemeToggle"
-            app:layout_constraintTop_toTopOf="@id/tvGreeting" />
-
-        <TextView
-            android:id="@+id/tvThemeToggle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:padding="6dp"
-            android:text="🌙"
-            android:textColor="@color/blue_accent"
-            android:textSize="20sp"
-            app:layout_constraintBottom_toBottomOf="@id/tvUserName"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            app:layout_constraintBottom_toBottomOf="@id/tvProfileAvatar"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="@id/tvGreeting" />
+            app:layout_constraintTop_toTopOf="@id/tvProfileAvatar">
 
-        <!-- Saving streak chip -->
-        <TextView
-            android:id="@+id/tvStreak"
+            <TextView
+                android:id="@+id/tvThemeToggle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/theme_toggle_bg"
+                android:paddingStart="8dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="8dp"
+                android:paddingBottom="4dp"
+                android:text="☀"
+                android:textColor="@color/blue_accent"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvSettingsLink"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:padding="6dp"
+                android:text="⚙"
+                android:textColor="@color/blue_accent"
+                android:textSize="20sp" />
+        </LinearLayout>
+
+        <!-- Streak chip: right side, below header row, above summary card -->
+        <LinearLayout
+            android:id="@+id/tvStreakBox"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:background="@color/green_card_light"
-            android:paddingStart="8dp"
+            android:background="@drawable/streak_round_bg"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="10dp"
             android:paddingTop="4dp"
-            android:paddingEnd="8dp"
+            android:paddingEnd="10dp"
             android:paddingBottom="4dp"
-            android:text="1 day saving streak"
-            android:textColor="@color/green_success"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/tvUserName" />
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/headerRightRow">
 
-        <!-- Summary Card -->
+            <TextView
+                android:id="@+id/tvStreak"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="1 Day Saving Streak 🔥"
+                android:textColor="@color/green_success"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Summary Card (now constrained below the streak box to avoid overlap) -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardSummary"
             android:layout_width="0dp"
@@ -89,7 +123,7 @@
             app:cardElevation="0dp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/tvStreak">
+            app:layout_constraintTop_toBottomOf="@id/tvStreakBox">
 
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:layout_width="match_parent"
@@ -437,7 +471,7 @@
                 android:textSize="14sp" />
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Real cycle progress card (fills remaining space with real data) -->
+        <!-- Cycle progress card -->
         <LinearLayout
             android:id="@+id/cardCycleProgress"
             android:layout_width="0dp"
