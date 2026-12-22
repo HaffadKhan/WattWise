@@ -2,6 +2,7 @@ package com.wattwise.ui;
 
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -38,7 +39,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Reports screen: month selector, heatmap, comparison, history, and PDF export.
+ * Reports screen: month selector, heatmap, comparison, history, and PDF download.
  */
 public class ReportsFragment extends Fragment {
 
@@ -90,6 +91,12 @@ public class ReportsFragment extends Fragment {
         btnExportPdf.setOnClickListener(v -> exportPdf());
 
         loadMonth();
+    }
+
+    private int resolveThemeColor(int attr) {
+        TypedValue tv = new TypedValue();
+        requireContext().getTheme().resolveAttribute(attr, tv, true);
+        return tv.data;
     }
 
     private void loadMonth() {
@@ -158,7 +165,7 @@ public class ReportsFragment extends Fragment {
                 "Compared with last month: %+.1f%% (%.0f vs %.0f kWh)",
                 diffPct, monthUnits, prevUnits));
 
-        // History
+        // History box
         historyContainer.removeAllViews();
         for (int i = 0; i < 3; i++) {
             Calendar m = (Calendar) currentMonth.clone();
@@ -176,13 +183,41 @@ public class ReportsFragment extends Fragment {
             }
             if (mUnits > 0) {
                 BillSummary mb = calculator.calculate(mUnits, load, 0, slabs, config);
-                TextView tv = new TextView(requireContext());
-                tv.setText(String.format(Locale.US, "%s    %.0f kWh    Rs %,.0f",
-                        new SimpleDateFormat("MMM yyyy", Locale.US).format(m.getTime()),
-                        mUnits, mb.getPayableAmount()));
-                tv.setPadding(0, 12, 0, 12);
-                tv.setTextColor(requireContext().getColor(android.R.color.white));
-                historyContainer.addView(tv);
+
+                LinearLayout row = new LinearLayout(requireContext());
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setPadding(8, 10, 8, 10);
+
+                TextView tvMonth = new TextView(requireContext());
+                tvMonth.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.2f));
+                tvMonth.setText(new SimpleDateFormat("MMM yyyy", Locale.US).format(m.getTime()));
+                tvMonth.setTextColor(resolveThemeColor(android.R.attr.textColorPrimary));
+                tvMonth.setTextSize(13);
+                row.addView(tvMonth);
+
+                TextView tvUnits = new TextView(requireContext());
+                tvUnits.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+                tvUnits.setText(String.format(Locale.US, "%.0f kWh", mUnits));
+                tvUnits.setTextColor(resolveThemeColor(android.R.attr.textColorPrimary));
+                tvUnits.setTextSize(13);
+                row.addView(tvUnits);
+
+                TextView tvBill = new TextView(requireContext());
+                tvBill.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+                tvBill.setGravity(android.view.Gravity.END);
+                tvBill.setText(String.format(Locale.US, "Rs %,.0f", mb.getPayableAmount()));
+                tvBill.setTextColor(requireContext().getColor(R.color.blue_accent));
+                tvBill.setTextSize(13);
+                tvBill.setTypeface(null, android.graphics.Typeface.BOLD);
+                row.addView(tvBill);
+
+                historyContainer.addView(row);
+
+                View divider = new View(requireContext());
+                divider.setLayoutParams(new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, 1));
+                divider.setBackgroundColor(0x22888888);
+                historyContainer.addView(divider);
             }
         }
     }
@@ -222,7 +257,6 @@ public class ReportsFragment extends Fragment {
         String city = settingsRepository.getCity(userId);
         String meterNo = settingsRepository.getMeterNo(userId);
 
-        // Previous month units
         Calendar prevStart = (Calendar) currentMonth.clone();
         prevStart.add(Calendar.MONTH, -1);
         prevStart.set(Calendar.DAY_OF_MONTH, 1);
@@ -235,12 +269,20 @@ public class ReportsFragment extends Fragment {
             prevUnits += r.getUnitsSinceLast();
         }
 
-        List<String> tips = new TipsProvider().generalTips();
+        List<String> tips = new TipsProvider().generalTips(appliances);
 
         try {
-            File pdfFile = new PdfReportGenerator().generate(
+            PdfReportGenerator generator = new PdfReportGenerator();
+            File pdfFile = generator.generate(
                     requireContext(), userName, city, meterNo, monthLabel,
                     monthUnits, bill, prevUnits, readings, appliances, tips);
+
+            String displayName = "WattWise_report_" + monthLabel.replace(" ", "_") + ".pdf";
+            generator.saveToDownloads(requireContext(), pdfFile, displayName);
+
+            android.widget.Toast.makeText(requireContext(),
+                    "PDF saved to Downloads: " + displayName,
+                    android.widget.Toast.LENGTH_LONG).show();
 
             android.net.Uri uri = androidx.core.content.FileProvider.getUriForFile(
                     requireContext(), "com.wattwise.fileprovider", pdfFile);
@@ -249,7 +291,7 @@ public class ReportsFragment extends Fragment {
             shareIntent.setType("application/pdf");
             shareIntent.putExtra(android.content.Intent.EXTRA_STREAM, uri);
             shareIntent.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            startActivity(android.content.Intent.createChooser(shareIntent, "Share report"));
+            startActivity(android.content.Intent.createChooser(shareIntent, "Open or share report"));
 
         } catch (Exception e) {
             android.widget.Toast.makeText(requireContext(),

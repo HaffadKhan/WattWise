@@ -5,14 +5,16 @@ import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AppCompatDelegate;
 
 import com.wattwise.data.SettingsRepository;
 import com.wattwise.util.Constants;
 
 /**
  * Splash screen displayed for about 2 seconds.
- * Routes to Login if not logged in, or Main if session exists.
+ * Applies the saved theme and routes to Login or Main.
  */
 public class SplashActivity extends AppCompatActivity {
 
@@ -20,6 +22,17 @@ public class SplashActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // Apply saved theme mode before super.onCreate
+        int mode = getSharedPreferences(Constants.PREF_NAME, MODE_PRIVATE)
+                .getInt(Constants.KEY_THEME_MODE, 0);
+        if (mode == 1) {
+            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
+        } else if (mode == 2) {
+            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
+        } else {
+            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
+        }
+
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_splash);
 
@@ -34,7 +47,6 @@ public class SplashActivity extends AppCompatActivity {
                 if (settingsRepo.hasProfile(userId)) {
                     intent = new Intent(SplashActivity.this, MainActivity.class);
                 } else {
-                    // User exists but profile setup not done yet
                     intent = new Intent(SplashActivity.this, LoginActivity.class);
                 }
             } else {

@@ -26,9 +26,6 @@ public class SettingsRepository {
 
     // ---------- Profile ----------
 
-    /**
-     * Saves or updates the user's profile. Called after first login / profile setup.
-     */
     public void saveProfile(long userId, String consumerNo, String meterNo, String city,
                             String tariffType, double sanctionedLoadKw, int billingDay,
                             double monthlyBudget, double alertThresholdPct) {
@@ -44,7 +41,6 @@ public class SettingsRepository {
         values.put(DatabaseHelper.COL_PROFILE_MONTHLY_BUDGET, monthlyBudget);
         values.put(DatabaseHelper.COL_PROFILE_ALERT_THRESHOLD, alertThresholdPct);
 
-        // Insert or replace keeps profile in sync for this user
         db.insertWithOnConflict(DatabaseHelper.TABLE_PROFILES, null, values,
                 SQLiteDatabase.CONFLICT_REPLACE);
     }
@@ -124,14 +120,63 @@ public class SettingsRepository {
 
     // ---------- Tariff Slabs ----------
 
+    /**
+     * Inserts default slabs only if none exist for the user, then cleans duplicates.
+     */
     public void saveDefaultSlabsForUser(long userId) {
-        saveSlab(userId, 1, 100, Constants.SLAB_1_RATE);
-        saveSlab(userId, 101, 200, Constants.SLAB_2_RATE);
-        saveSlab(userId, 201, 300, Constants.SLAB_3_RATE);
-        saveSlab(userId, 301, 400, Constants.SLAB_4_RATE);
-        saveSlab(userId, 401, 500, Constants.SLAB_5_RATE);
-        saveSlab(userId, 501, 600, Constants.SLAB_6_RATE);
-        saveSlab(userId, 601, 700, Constants.SLAB_7_RATE);
+        List<Tariff> existing = getSlabs(userId);
+        if (existing.isEmpty()) {
+            saveSlab(userId, 1, 100, Constants.SLAB_1_RATE);
+            saveSlab(userId, 101, 200, Constants.SLAB_2_RATE);
+            saveSlab(userId, 201, 300, Constants.SLAB_3_RATE);
+            saveSlab(userId, 301, 400, Constants.SLAB_4_RATE);
+            saveSlab(userId, 401, 500, Constants.SLAB_5_RATE);
+            saveSlab(userId, 501, 600, Constants.SLAB_6_RATE);
+            saveSlab(userId, 601, 700, Constants.SLAB_7_RATE);
+        } else {
+            // Remove duplicates if any exist
+            deduplicateSlabs(userId);
+        }
+    }
+
+    /**
+     * Removes duplicate tariff slab rows for a user, keeping only one row per
+     * (from_units, to_units) pair.
+     */
+    private void deduplicateSlabs(long userId) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        Cursor cursor = db.query(DatabaseHelper.TABLE_TARIFF_SLABS,
+                new String[]{DatabaseHelper.COL_SLAB_ID,
+                        DatabaseHelper.COL_SLAB_FROM,
+                        DatabaseHelper.COL_SLAB_TO},
+                DatabaseHelper.COL_SLAB_USER_ID + " = ?",
+                new String[]{String.valueOf(userId)},
+                null, null,
+                DatabaseHelper.COL_SLAB_ID + " ASC");
+
+        if (cursor == null) return;
+
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        List<Long> idsToDelete = new ArrayList<>();
+
+        while (cursor.moveToNext()) {
+            long id = cursor.getLong(0);
+            int from = cursor.getInt(1);
+            int to = cursor.getInt(2);
+            String key = from + "-" + to;
+            if (seen.contains(key)) {
+                idsToDelete.add(id);
+            } else {
+                seen.add(key);
+            }
+        }
+        cursor.close();
+
+        for (long id : idsToDelete) {
+            db.delete(DatabaseHelper.TABLE_TARIFF_SLABS,
+                    DatabaseHelper.COL_SLAB_ID + " = ?",
+                    new String[]{String.valueOf(id)});
+        }
     }
 
     public void saveSlab(long userId, int from, int to, double rate) {
@@ -213,7 +258,6 @@ public class SettingsRepository {
             }
             cursor.close();
         }
-        // Fallback to defaults if config is missing
         if (config == null) {
             config = new ChargeConfig(
                     Constants.DEFAULT_FIXED_PER_KW,

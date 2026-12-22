@@ -1,12 +1,17 @@
 package com.wattwise.ui;
 
+import android.app.AlertDialog;
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.text.InputType;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -23,9 +28,17 @@ import com.wattwise.util.Constants;
 import java.util.Locale;
 
 /**
- * Profile screen: shows user details and allows editing.
+ * Profile screen: shows user details and allows editing profile information.
  */
 public class ProfileFragment extends Fragment {
+
+    private TextView tvInitials, tvName, tvEmail, tvInfo;
+    private Button btnEdit;
+
+    private UserRepository userRepository;
+    private SettingsRepository settingsRepository;
+    private ReadingRepository readingRepository;
+    private long userId;
 
     @Nullable
     @Override
@@ -39,46 +52,111 @@ public class ProfileFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         SharedPreferences prefs = requireActivity().getSharedPreferences(Constants.PREF_NAME, 0);
-        long userId = prefs.getLong(Constants.KEY_USER_ID, -1);
+        userId = prefs.getLong(Constants.KEY_USER_ID, -1);
 
-        TextView tvInitials = view.findViewById(R.id.tvInitials);
-        TextView tvName = view.findViewById(R.id.tvProfileName);
-        TextView tvEmail = view.findViewById(R.id.tvProfileEmail);
-        TextView tvInfo = view.findViewById(R.id.tvProfileInfo);
-        Button btnEdit = view.findViewById(R.id.btnEditProfile);
+        userRepository = new UserRepository(requireContext());
+        settingsRepository = new SettingsRepository(requireContext());
+        readingRepository = new ReadingRepository(requireContext());
 
-        if (userId != -1) {
-            UserRepository userRepo = new UserRepository(requireContext());
-            SettingsRepository settingsRepo = new SettingsRepository(requireContext());
-            ReadingRepository readingRepo = new ReadingRepository(requireContext());
+        tvInitials = view.findViewById(R.id.tvInitials);
+        tvName = view.findViewById(R.id.tvProfileName);
+        tvEmail = view.findViewById(R.id.tvProfileEmail);
+        tvInfo = view.findViewById(R.id.tvProfileInfo);
+        btnEdit = view.findViewById(R.id.btnEditProfile);
 
-            User user = userRepo.findById(userId);
-            if (user != null) {
-                tvName.setText(user.getName());
-                tvEmail.setText(user.getEmail());
-                String initials = getInitials(user.getName());
-                tvInitials.setText(initials);
-            }
+        loadProfile();
 
-            String consumerNo = settingsRepo.getConsumerNo(userId);
-            String meterNo = settingsRepo.getMeterNo(userId);
-            String city = settingsRepo.getCity(userId);
-            String tariff = settingsRepo.getTariffType(userId);
-            double load = settingsRepo.getSanctionedLoad(userId);
-            MeterReading latest = readingRepo.findLatest(userId);
-            String lastReading = latest != null ? latest.getDate() : "—";
+        btnEdit.setOnClickListener(v -> showEditDialog());
+    }
 
-            String info = String.format(Locale.US,
-                    "Consumer no.    %s\nMeter no.    %s\nCity    %s\nTariff    %s\nSanctioned load    %.1f kW\nLast reading date    %s",
-                    consumerNo.isEmpty() ? "—" : consumerNo,
-                    meterNo.isEmpty() ? "—" : meterNo,
-                    city, tariff, load, lastReading);
-            tvInfo.setText(info);
+    private void loadProfile() {
+        if (userId == -1) return;
+
+        User user = userRepository.findById(userId);
+        if (user != null) {
+            tvName.setText(user.getName());
+            tvEmail.setText(user.getEmail());
+            tvInitials.setText(getInitials(user.getName()));
         }
 
-        btnEdit.setOnClickListener(v ->
-                android.widget.Toast.makeText(requireContext(),
-                        "Edit profile coming soon.", android.widget.Toast.LENGTH_SHORT).show());
+        String consumerNo = settingsRepository.getConsumerNo(userId);
+        String meterNo = settingsRepository.getMeterNo(userId);
+        String city = settingsRepository.getCity(userId);
+        String tariff = settingsRepository.getTariffType(userId);
+        double load = settingsRepository.getSanctionedLoad(userId);
+        MeterReading latest = readingRepository.findLatest(userId);
+        String lastReading = latest != null ? latest.getDate() : "—";
+
+        String info = String.format(Locale.US,
+                "Consumer no.    %s\nMeter no.    %s\nCity    %s\nTariff    %s\nSanctioned load    %.1f kW\nLast reading date    %s",
+                consumerNo.isEmpty() ? "—" : consumerNo,
+                meterNo.isEmpty() ? "—" : meterNo,
+                city, tariff, load, lastReading);
+        tvInfo.setText(info);
+    }
+
+    private void showEditDialog() {
+        LinearLayout layout = new LinearLayout(requireContext());
+        layout.setOrientation(LinearLayout.VERTICAL);
+        int padding = (int) (16 * getResources().getDisplayMetrics().density);
+        layout.setPadding(padding, padding, padding, padding);
+
+        EditText etConsumer = new EditText(requireContext());
+        etConsumer.setHint("Consumer no.");
+        etConsumer.setText(settingsRepository.getConsumerNo(userId));
+        layout.addView(etConsumer);
+
+        EditText etMeter = new EditText(requireContext());
+        etMeter.setHint("Meter no.");
+        etMeter.setText(settingsRepository.getMeterNo(userId));
+        layout.addView(etMeter);
+
+        EditText etCity = new EditText(requireContext());
+        etCity.setHint("City");
+        etCity.setText(settingsRepository.getCity(userId));
+        layout.addView(etCity);
+
+        EditText etTariff = new EditText(requireContext());
+        etTariff.setHint("Tariff (e.g., A1-R)");
+        etTariff.setText(settingsRepository.getTariffType(userId));
+        layout.addView(etTariff);
+
+        EditText etLoad = new EditText(requireContext());
+        etLoad.setHint("Sanctioned load (kW)");
+        etLoad.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        etLoad.setText(String.valueOf(settingsRepository.getSanctionedLoad(userId)));
+        layout.addView(etLoad);
+
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Edit profile")
+                .setView(layout)
+                .setPositiveButton("Save", (dialog, which) -> {
+                    try {
+                        String consumer = etConsumer.getText().toString().trim();
+                        String meter = etMeter.getText().toString().trim();
+                        String city = etCity.getText().toString().trim();
+                        String tariff = etTariff.getText().toString().trim();
+                        double load = Double.parseDouble(etLoad.getText().toString());
+
+                        // Preserve existing budget, threshold, and billing day
+                        settingsRepository.saveProfile(userId,
+                                consumer,
+                                meter,
+                                city.isEmpty() ? Constants.DEFAULT_CITY : city,
+                                tariff.isEmpty() ? Constants.DEFAULT_TARIFF_TYPE : tariff,
+                                load,
+                                settingsRepository.getBillingDay(userId),
+                                settingsRepository.getMonthlyBudget(userId),
+                                settingsRepository.getAlertThresholdPct(userId));
+
+                        loadProfile();
+                        Toast.makeText(requireContext(), "Profile updated.", Toast.LENGTH_SHORT).show();
+                    } catch (NumberFormatException e) {
+                        Toast.makeText(requireContext(), "Please enter valid numbers.", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private String getInitials(String name) {

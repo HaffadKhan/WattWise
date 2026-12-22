@@ -1,5 +1,6 @@
 package com.wattwise.ui;
 
+import android.app.AlertDialog;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -9,6 +10,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AppCompatDelegate;
 import androidx.fragment.app.Fragment;
 
 import com.wattwise.MainActivity;
@@ -29,17 +31,21 @@ import com.wattwise.model.User;
 import com.wattwise.util.Constants;
 import com.wattwise.util.CycleHelper;
 
+import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
 
 /**
  * Dashboard screen wired to repositories and logic classes.
+ * Includes dynamic greeting, saving streak, theme toggle, slab warning, and cycle progress.
  */
 public class DashboardFragment extends Fragment {
 
-    private TextView tvUserName, tvEstimatedDate, tvEstimatedBill, tvBudget, tvForecast;
+    private TextView tvGreeting, tvUserName, tvEstimatedDate, tvEstimatedBill, tvBudget, tvForecast;
     private TextView tvUnitsUsed, tvToday, tvDailyAverage, tvVsLast;
-    private TextView tvAlertBanner, tvSlabWarning;
+    private TextView tvAlertBanner, tvSlabWarning, tvStreak, tvThemeToggle;
+    private TextView tvCycleProgress;
+    private View tvSlabWarningBox;
     private BudgetRingView budgetRing;
 
     private ReadingRepository readingRepository;
@@ -66,6 +72,8 @@ public class DashboardFragment extends Fragment {
         userId = prefs.getLong(Constants.KEY_USER_ID, -1);
 
         bindViews(view);
+        setDynamicGreeting();
+        updateThemeIcon();
         loadDashboardData();
 
         view.findViewById(R.id.tvSettingsLink).setOnClickListener(v ->
@@ -73,6 +81,8 @@ public class DashboardFragment extends Fragment {
                         .replace(R.id.fragmentContainer, new SettingsFragment())
                         .addToBackStack(null)
                         .commit());
+
+        tvThemeToggle.setOnClickListener(v -> showThemeDialog());
 
         view.findViewById(R.id.cardAddReading).setOnClickListener(v -> {
             if (getActivity() instanceof MainActivity) {
@@ -84,6 +94,7 @@ public class DashboardFragment extends Fragment {
     }
 
     private void bindViews(View view) {
+        tvGreeting = view.findViewById(R.id.tvGreeting);
         tvUserName = view.findViewById(R.id.tvUserName);
         tvEstimatedDate = view.findViewById(R.id.tvEstimatedDate);
         tvEstimatedBill = view.findViewById(R.id.tvEstimatedBill);
@@ -95,7 +106,54 @@ public class DashboardFragment extends Fragment {
         tvVsLast = view.findViewById(R.id.tvVsLast);
         tvAlertBanner = view.findViewById(R.id.tvAlertBanner);
         tvSlabWarning = view.findViewById(R.id.tvSlabWarning);
+        tvSlabWarningBox = view.findViewById(R.id.tvSlabWarningBox);
+        tvStreak = view.findViewById(R.id.tvStreak);
+        tvThemeToggle = view.findViewById(R.id.tvThemeToggle);
+        tvCycleProgress = view.findViewById(R.id.tvCycleProgress);
         budgetRing = view.findViewById(R.id.budgetRing);
+    }
+
+    private void setDynamicGreeting() {
+        int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        String greeting;
+        if (hour >= 5 && hour < 12) {
+            greeting = "Good morning";
+        } else if (hour >= 12 && hour < 17) {
+            greeting = "Good afternoon";
+        } else if (hour >= 17 && hour < 21) {
+            greeting = "Good evening";
+        } else {
+            greeting = "Good night";
+        }
+        tvGreeting.setText(greeting);
+    }
+
+    private void updateThemeIcon() {
+        SharedPreferences prefs = requireActivity().getSharedPreferences(Constants.PREF_NAME, 0);
+        int mode = prefs.getInt(Constants.KEY_THEME_MODE, 0);
+        tvThemeToggle.setText(mode == 2 ? "☀" : "🌙");
+    }
+
+    private void showThemeDialog() {
+        String[] modes = {"System Default", "Light Mode", "Dark Mode"};
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Choose Theme")
+                .setItems(modes, (dialog, which) -> {
+                    SharedPreferences prefs = requireActivity().getSharedPreferences(Constants.PREF_NAME, 0);
+                    prefs.edit().putInt(Constants.KEY_THEME_MODE, which).apply();
+
+                    if (which == 1) {
+                        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
+                    } else if (which == 2) {
+                        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
+                    } else {
+                        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
+                    }
+                    if (getActivity() != null) {
+                        getActivity().recreate();
+                    }
+                })
+                .show();
     }
 
     private void loadDashboardData() {
@@ -166,10 +224,38 @@ public class DashboardFragment extends Fragment {
         SlabAdvisor advisor = new SlabAdvisor();
         int remaining = advisor.unitsToNextSlab(cycleUnits, slabs);
         if (remaining > 0) {
-            tvSlabWarning.setText("ⓘ Slab warning: " + remaining
+            tvSlabWarning.setText("Slab warning: " + remaining
                     + " more units reach the next slab. The higher rate applies to all your units.");
         } else {
-            tvSlabWarning.setText("ⓘ You are in the highest configured slab. Focus on reducing usage.");
+            tvSlabWarning.setText("You are in the highest configured slab. Focus on reducing usage.");
         }
+
+        int streak = calculateSavingStreak(cycleReadings, dailyAvg);
+        if (streak == 0) {
+            tvStreak.setVisibility(View.GONE);
+        } else {
+            tvStreak.setVisibility(View.VISIBLE);
+            tvStreak.setText(streak + (streak == 1 ? " day saving streak" : " days saving streak"));
+        }
+
+        // Real cycle progress line
+        tvCycleProgress.setText(String.format(Locale.US,
+                "Cycle: %d of %d days • %.0f kWh used", daysElapsed, totalCycleDays, cycleUnits));
+    }
+
+    private int calculateSavingStreak(List<MeterReading> cycleReadings, double dailyAvg) {
+        if (cycleReadings == null || cycleReadings.isEmpty() || dailyAvg <= 0) {
+            return 0;
+        }
+        int streak = 0;
+        for (int i = cycleReadings.size() - 1; i >= 0; i--) {
+            double units = cycleReadings.get(i).getUnitsSinceLast();
+            if (units <= dailyAvg) {
+                streak++;
+            } else {
+                break;
+            }
+        }
+        return streak;
     }
 }

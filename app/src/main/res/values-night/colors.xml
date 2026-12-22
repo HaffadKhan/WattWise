@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand Colors -->
+    <color name="blue_accent">#4A90E2</color>
+    <color name="blue_dark">#10233D</color>
+    <color name="blue_link">#5AA9FF</color>
+    <color name="blue_card_start">#1B3A63</color>
+    <color name="blue_card_end">#0B1B30</color>
+
+    <!-- Status Colors -->
+    <color name="green_success">#7BC043</color>
+    <color name="amber_warning">#F2A93B</color>
+    <color name="red_danger">#EF5350</color>
+
+    <!-- Light Theme (still defined for consistency) -->
+    <color name="bg_light">#F7F9FC</color>
+    <color name="card_light">#FFFFFF</color>
+    <color name="text_primary_light">#121212</color>
+    <color name="text_secondary_light">#6E6E6E</color>
+
+    <!-- Dark Theme -->
+    <color name="bg_dark">#0B1020</color>
+    <color name="card_dark">#151C2E</color>
+    <color name="text_primary_dark">#FFFFFF</color>
+    <color name="text_secondary_dark">#A8B0C0</color>
+
+    <!-- Heatmap Colors -->
+    <color name="heat_low">#4C6B3A</color>
+    <color name="heat_med">#6FA043</color>
+    <color name="heat_warm">#C9A24B</color>
+    <color name="heat_high">#E0892B</color>
+    <color name="heat_danger">#D9534F</color>
+
+    <!-- Card Backgrounds -->
+    <color name="green_card_dark">#1A3A1A</color>
+    <color name="amber_card_dark">#3A2E10</color>
+    <color name="green_card_light">#1E3B24</color>
+    <color name="amber_card_light">#3B2F14</color>
+</resources>

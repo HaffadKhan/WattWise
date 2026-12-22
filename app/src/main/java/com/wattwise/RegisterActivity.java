@@ -16,7 +16,8 @@ import com.wattwise.exception.DuplicateUserException;
 import com.wattwise.model.User;
 
 /**
- * Registration screen. Creates a new user with hashed password.
+ * Registration screen matching Option 03 design (modified).
+ * Creates a new user with hashed password.
  */
 public class RegisterActivity extends AppCompatActivity {
 

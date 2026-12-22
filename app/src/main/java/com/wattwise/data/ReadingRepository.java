@@ -76,7 +76,7 @@ public class ReadingRepository implements Repository<MeterReading> {
         Cursor cursor = db.query(DatabaseHelper.TABLE_READINGS, null,
                 DatabaseHelper.COL_READING_USER_ID + " = ?",
                 new String[]{String.valueOf(userId)}, null, null,
-                DatabaseHelper.COL_READING_DATE + " DESC");
+                DatabaseHelper.COL_READING_DATE + " DESC, " + DatabaseHelper.COL_READING_ID + " DESC");
         if (cursor != null) {
             while (cursor.moveToNext()) {
                 readings.add(cursorToReading(cursor));
@@ -94,6 +94,28 @@ public class ReadingRepository implements Repository<MeterReading> {
         Cursor cursor = db.query(DatabaseHelper.TABLE_READINGS, null,
                 DatabaseHelper.COL_READING_USER_ID + " = ?",
                 new String[]{String.valueOf(userId)}, null, null,
+                DatabaseHelper.COL_READING_DATE + " DESC, " + DatabaseHelper.COL_READING_ID + " DESC",
+                "1");
+        MeterReading latest = null;
+        if (cursor != null) {
+            if (cursor.moveToFirst()) {
+                latest = cursorToReading(cursor);
+            }
+            cursor.close();
+        }
+        return latest;
+    }
+
+    /**
+     * Returns the most recent reading for a user strictly before the given ISO date.
+     * Used when inserting a back-dated reading.
+     */
+    public MeterReading findLatestBefore(long userId, String dateIso) {
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+        Cursor cursor = db.query(DatabaseHelper.TABLE_READINGS, null,
+                DatabaseHelper.COL_READING_USER_ID + " = ? AND "
+                        + DatabaseHelper.COL_READING_DATE + " < ?",
+                new String[]{String.valueOf(userId), dateIso}, null, null,
                 DatabaseHelper.COL_READING_DATE + " DESC, " + DatabaseHelper.COL_READING_ID + " DESC",
                 "1");
         MeterReading latest = null;
@@ -129,7 +151,6 @@ public class ReadingRepository implements Repository<MeterReading> {
 
     /**
      * Deletes the most recent reading for a user (Undo last reading).
-     * Returns true if a row was deleted.
      */
     public boolean deleteLatest(long userId) {
         MeterReading latest = findLatest(userId);

@@ -15,19 +15,19 @@
             android:id="@+id/tvInitials"
             android:layout_width="80dp"
             android:layout_height="80dp"
-            android:background="@color/blue_dark"
+            android:background="@drawable/avatar_bg"
             android:gravity="center"
-            android:text="SA"
+            android:text="TU"
             android:textColor="@color/blue_accent"
-            android:textSize="28sp"
+            android:textSize="26sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/tvProfileName"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="Sara Ahmed"
+            android:layout_marginTop="10dp"
+            android:text="Test User"
             android:textColor="?android:attr/textColorPrimary"
             android:textSize="20sp"
             android:textStyle="bold" />
@@ -37,7 +37,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:text="sara@email.com"
+            android:text="test@gmail.com"
             android:textColor="?android:attr/textColorSecondary"
             android:textSize="13sp" />
 
@@ -45,7 +45,7 @@
             android:id="@+id/tvProfileInfo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="18dp"
             android:lineSpacingExtra="8dp"
             android:text="Consumer no.\nMeter no.\nCity\nTariff\nSanctioned load\nLast reading date"
             android:textColor="?android:attr/textColorPrimary"
@@ -54,9 +54,12 @@
         <Button
             android:id="@+id/btnEditProfile"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="Edit profile" />
+            android:layout_height="48dp"
+            android:layout_marginTop="18dp"
+            android:text="Edit profile"
+            android:textColor="@android:color/white"
+            android:textStyle="bold"
+            android:backgroundTint="@color/blue_accent" />
 
     </LinearLayout>
 </ScrollView>

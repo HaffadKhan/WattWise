@@ -21,7 +21,8 @@ import com.wattwise.model.User;
 import com.wattwise.util.Constants;
 
 /**
- * Login screen. Validates credentials and manages Remember Me session.
+ * Login screen matching Option 03 design.
+ * Validates credentials and manages Remember Me session.
  */
 public class LoginActivity extends AppCompatActivity {
 

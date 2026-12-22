@@ -1,7 +1,10 @@
 package com.wattwise.ui;
 
+import android.app.DatePickerDialog;
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -25,13 +28,15 @@ import com.wattwise.model.MeterReading;
 import com.wattwise.util.Constants;
 
 import java.text.SimpleDateFormat;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
 /**
  * Daily entry screen: allows the user to save a meter reading or undo the last one.
- * New readings are pushed to ReadingQueue for AlertMonitorThread to process.
+ * Supports date selection via DatePickerDialog and back-dated readings.
+ * Recent readings are shown in a clean table layout.
  */
 public class DailyEntryFragment extends Fragment {
 
@@ -49,6 +54,8 @@ public class DailyEntryFragment extends Fragment {
 
     private ReadingQueue readingQueue;
     private AlertMonitorThread alertThread;
+
+    private String selectedDateIso;
 
     @Nullable
     @Override
@@ -75,10 +82,13 @@ public class DailyEntryFragment extends Fragment {
         tvUndo = view.findViewById(R.id.tvUndo);
         recentContainer = view.findViewById(R.id.recentContainer);
 
-        String today = new SimpleDateFormat("dd MMM yyyy", Locale.US).format(new Date());
-        etDate.setText(today);
+        Calendar today = Calendar.getInstance();
+        setSelectedDate(today);
 
-        // Start the alert monitor thread
+        View dateBox = view.findViewById(R.id.dateBox);
+        dateBox.setOnClickListener(v -> showDatePicker());
+        etDate.setOnClickListener(v -> showDatePicker());
+
         readingQueue = new ReadingQueue(10);
         alertThread = new AlertMonitorThread(requireContext(), readingQueue, userId);
         alertThread.start();
@@ -97,21 +107,102 @@ public class DailyEntryFragment extends Fragment {
         }
     }
 
-    private void updatePreviousAndRecent() {
-        MeterReading latest = readingRepository.findLatest(userId);
-        double previous = latest != null ? latest.getReading() : 0;
+    private void setSelectedDate(Calendar cal) {
+        String display = new SimpleDateFormat("dd MMM yyyy", Locale.US).format(cal.getTime());
+        etDate.setText(display);
+        selectedDateIso = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.getTime());
+        updatePreviousForSelectedDate();
+    }
+
+    private void showDatePicker() {
+        Calendar cal = Calendar.getInstance();
+        if (selectedDateIso != null) {
+            try {
+                cal.setTime(new SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(selectedDateIso));
+            } catch (Exception ignored) {
+            }
+        }
+        int year = cal.get(Calendar.YEAR);
+        int month = cal.get(Calendar.MONTH);
+        int day = cal.get(Calendar.DAY_OF_MONTH);
+
+        DatePickerDialog picker = new DatePickerDialog(requireContext(),
+                (view, y, m, d) -> {
+                    Calendar chosen = Calendar.getInstance();
+                    chosen.set(y, m, d);
+                    setSelectedDate(chosen);
+                }, year, month, day);
+        picker.getDatePicker().setMaxDate(System.currentTimeMillis());
+        picker.show();
+    }
+
+    private int resolveThemeColor(int attr) {
+        TypedValue tv = new TypedValue();
+        requireContext().getTheme().resolveAttribute(attr, tv, true);
+        return tv.data;
+    }
+
+    private void updatePreviousForSelectedDate() {
+        if (selectedDateIso == null) return;
+        MeterReading previousReading = readingRepository.findLatestBefore(userId, selectedDateIso);
+        double previous = previousReading != null ? previousReading.getReading() : 0;
         tvPrevious.setText("Previous: " + (previous > 0 ? String.format(Locale.US, "%.0f", previous) : "—"));
+    }
+
+    private void updatePreviousAndRecent() {
+        updatePreviousForSelectedDate();
 
         recentContainer.removeAllViews();
         List<MeterReading> all = readingRepository.findAll(userId);
-        int limit = Math.min(3, all.size());
+        int limit = Math.min(5, all.size());
+        int textPrimary = resolveThemeColor(android.R.attr.textColorPrimary);
+        int green = requireContext().getColor(R.color.green_success);
+
+        SimpleDateFormat iso = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+        SimpleDateFormat displayFmt = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+
         for (int i = 0; i < limit; i++) {
             MeterReading r = all.get(i);
-            TextView tv = new TextView(requireContext());
-            tv.setText(r.getDate() + "    " + String.format(Locale.US, "%.0f (+%.0f)", r.getReading(), r.getUnitsSinceLast()));
-            tv.setPadding(0, 12, 0, 12);
-            tv.setTextColor(requireContext().getColor(android.R.color.white));
-            recentContainer.addView(tv);
+
+            LinearLayout row = new LinearLayout(requireContext());
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setPadding(8, 10, 8, 10);
+
+            // Date
+            TextView tvDate = new TextView(requireContext());
+            tvDate.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.2f));
+            tvDate.setText(r.getDate());
+            tvDate.setTextColor(textPrimary);
+            tvDate.setTextSize(12);
+            row.addView(tvDate);
+
+            // Reading
+            TextView tvReading = new TextView(requireContext());
+            tvReading.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            tvReading.setText(String.format(Locale.US, "%.0f", r.getReading()));
+            tvReading.setTextColor(textPrimary);
+            tvReading.setTextSize(12);
+            row.addView(tvReading);
+
+            // +Units
+            TextView tvUnits = new TextView(requireContext());
+            tvUnits.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.8f));
+            tvUnits.setGravity(Gravity.END);
+            tvUnits.setText(String.format(Locale.US, "+%.0f", r.getUnitsSinceLast()));
+            tvUnits.setTextColor(green);
+            tvUnits.setTextSize(12);
+            tvUnits.setTypeface(null, android.graphics.Typeface.BOLD);
+            row.addView(tvUnits);
+
+            // Divider line
+            View divider = new View(requireContext());
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, 1);
+            divider.setLayoutParams(dlp);
+            divider.setBackgroundColor(0x22888888);
+
+            recentContainer.addView(row);
+            recentContainer.addView(divider);
         }
     }
 
@@ -130,8 +221,12 @@ public class DailyEntryFragment extends Fragment {
             return;
         }
 
-        MeterReading latest = readingRepository.findLatest(userId);
-        double previous = latest != null ? latest.getReading() : 0;
+        if (selectedDateIso == null) {
+            selectedDateIso = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+        }
+
+        MeterReading previousReading = readingRepository.findLatestBefore(userId, selectedDateIso);
+        double previous = previousReading != null ? previousReading.getReading() : 0;
 
         try {
             validator.validate(previous, newReading);
@@ -141,12 +236,10 @@ public class DailyEntryFragment extends Fragment {
         }
 
         double units = previous > 0 ? newReading - previous : newReading;
-        String date = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
 
-        MeterReading reading = new MeterReading(0, userId, date, newReading, units);
+        MeterReading reading = new MeterReading(0, userId, selectedDateIso, newReading, units);
         readingRepository.insert(reading);
 
-        // Push to queue so AlertMonitorThread checks for high usage
         try {
             readingQueue.put(reading);
         } catch (InterruptedException e) {

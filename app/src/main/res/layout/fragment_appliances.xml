@@ -3,7 +3,8 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?android:attr/windowBackground">
+    android:background="?android:attr/windowBackground"
+    android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -11,38 +12,58 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <TextView
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="My appliances"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="20sp"
-            android:textStyle="bold" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="My appliances"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btnAddAppliance"
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:text="+ Add"
+                android:textColor="@android:color/white"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                app:backgroundTint="@color/blue_accent"
+                app:cornerRadius="10dp" />
+        </LinearLayout>
+
+        <!-- Two-column appliance grid container -->
         <LinearLayout
             android:id="@+id/appliancesContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="10dp"
             android:orientation="vertical" />
 
-        <TextView
-            android:id="@+id/tvComparisonBox"
+        <!-- Comparison box -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="10dp"
             android:background="@color/blue_dark"
-            android:padding="12dp"
-            android:text="Appliances: 237 kWh\nMeter: 227 kWh (within 5%)"
-            android:textColor="@color/blue_link"
-            android:textSize="13sp" />
+            android:orientation="vertical"
+            android:padding="12dp">
 
-        <Button
-            android:id="@+id/btnAddAppliance"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="+ Add appliance" />
+            <TextView
+                android:id="@+id/tvComparisonBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Appliances: 0 kWh\nMeter: 0 kWh"
+                android:textColor="#8EC5FF"
+                android:textSize="13sp" />
+        </LinearLayout>
 
     </LinearLayout>
 </ScrollView>

@@ -17,6 +17,7 @@ import java.util.List;
 /**
  * Custom view that draws a monthly usage heatmap.
  * One small square per day, coloured from low (green) to high (red).
+ * Days with no readings are shown in grey.
  */
 public class HeatmapView extends View {
 
@@ -57,8 +58,17 @@ public class HeatmapView extends View {
         invalidate();
     }
 
+    /**
+     * Picks a colour for the given day's usage.
+     * Returns grey if there is no reading (0 units).
+     */
     private int getColorForUnits(double units) {
-        if (maxUnits <= 0) return Color.parseColor("#C0DD97");
+        if (units <= 0) {
+            return Color.parseColor("#4A4A4A"); // Grey for no data
+        }
+        if (maxUnits <= 0) {
+            return Color.parseColor("#C0DD97");
+        }
         double ratio = units / maxUnits;
         if (ratio <= 0.2) return Color.parseColor("#C0DD97");
         if (ratio <= 0.4) return Color.parseColor("#97C459");

@@ -15,6 +15,7 @@ public final class Constants {
     public static final String KEY_USER_ID = "user_id";
     public static final String KEY_REMEMBER_ME = "remember_me";
     public static final String KEY_LOGGED_IN = "logged_in";
+    public static final String KEY_THEME_MODE = "theme_mode";
 
     // Database
     public static final String DB_NAME = "wattwise.db";

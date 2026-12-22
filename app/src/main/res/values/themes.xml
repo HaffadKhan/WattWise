@@ -12,5 +12,6 @@
         <item name="colorError">@color/red_danger</item>
         <item name="android:textColorPrimary">@color/text_primary_light</item>
         <item name="android:textColorSecondary">@color/text_secondary_light</item>
+        <item name="android:textColorHint">@color/text_secondary_light</item>
     </style>
 </resources>

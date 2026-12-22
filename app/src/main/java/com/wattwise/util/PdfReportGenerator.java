@@ -1,10 +1,15 @@
 package com.wattwise.util;
 
+import android.content.ContentValues;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.pdf.PdfDocument;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.MediaStore;
 
 import com.wattwise.model.Appliance;
 import com.wattwise.model.BillSummary;
@@ -12,8 +17,10 @@ import com.wattwise.model.MeterReading;
 import com.wattwise.model.Tariff;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
@@ -24,7 +31,6 @@ import java.util.Locale;
  */
 public class PdfReportGenerator {
 
-    // A4 size in points (72 dpi)
     private static final int PAGE_WIDTH = 595;
     private static final int PAGE_HEIGHT = 842;
 
@@ -128,7 +134,7 @@ public class PdfReportGenerator {
 
         y = chartBottom + 24;
 
-        // Two-column section: Bill breakdown + Top appliances
+        // Two columns: Bill breakdown + Top appliances
         int colWidth = (PAGE_WIDTH - 60 - 20) / 2;
         int leftX = 30;
         int rightX = 30 + colWidth + 20;
@@ -142,7 +148,6 @@ public class PdfReportGenerator {
         int rowY = y + 18;
         paint.setTextSize(9);
 
-        // Bill breakdown rows
         drawRow(canvas, paint, leftX, rowY, colWidth, "Fixed",
                 String.format(Locale.US, "%.2f", bill.getFixedCharges()));
         rowY += 14;
@@ -167,7 +172,6 @@ public class PdfReportGenerator {
         drawRow(canvas, paint, leftX, rowY, colWidth, "MUCT",
                 String.format(Locale.US, "%.2f", bill.getMuct()));
 
-        // Top appliances rows
         int appY = y + 18;
         if (appliances != null) {
             int count = Math.min(appliances.size(), 7);
@@ -216,6 +220,43 @@ public class PdfReportGenerator {
         document.close();
 
         return file;
+    }
+
+    /**
+     * Saves a copy of the PDF to the public Downloads folder (Android 10+ MediaStore).
+     */
+    public void saveToDownloads(Context context, File sourcePdf, String displayName) throws IOException {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ContentValues values = new ContentValues();
+            values.put(MediaStore.MediaColumns.DISPLAY_NAME, displayName);
+            values.put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf");
+            values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+
+            Uri uri = context.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+            if (uri != null) {
+                OutputStream os = context.getContentResolver().openOutputStream(uri);
+                FileInputStream fis = new FileInputStream(sourcePdf);
+                byte[] buffer = new byte[4096];
+                int len;
+                while ((len = fis.read(buffer)) > 0) {
+                    os.write(buffer, 0, len);
+                }
+                fis.close();
+                os.close();
+                return;
+            }
+        }
+        // Fallback for Android 9 and below
+        File downloadsDir = new File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), displayName);
+        FileInputStream fis = new FileInputStream(sourcePdf);
+        FileOutputStream fos = new FileOutputStream(downloadsDir);
+        byte[] buffer = new byte[4096];
+        int len;
+        while ((len = fis.read(buffer)) > 0) {
+            fos.write(buffer, 0, len);
+        }
+        fis.close();
+        fos.close();
     }
 
     private void drawSummaryBox(Canvas canvas, Paint paint, int x, int y,
