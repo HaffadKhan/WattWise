@@ -30,7 +30,7 @@ import java.util.Locale;
 
 /**
  * Settings screen: shows tariff slabs and charges; allows editing budget/threshold,
- * opening profile, and logging out.
+ * opening profile, and logging out. Cleans duplicate slabs on open.
  */
 public class SettingsFragment extends Fragment {
 
@@ -57,6 +57,11 @@ public class SettingsFragment extends Fragment {
         Button btnEditBudget = view.findViewById(R.id.btnEditBudget);
         Button btnProfile = view.findViewById(R.id.btnProfile);
         Button btnLogout = view.findViewById(R.id.btnLogout);
+
+        // Ensure slabs exist and remove any duplicates automatically
+        if (userId != -1) {
+            settingsRepository.saveDefaultSlabsForUser(userId);
+        }
 
         loadSettingsInfo();
 

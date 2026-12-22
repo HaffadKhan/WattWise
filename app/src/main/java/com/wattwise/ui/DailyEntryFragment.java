@@ -22,10 +22,12 @@ import com.wattwise.R;
 import com.wattwise.concurrency.AlertMonitorThread;
 import com.wattwise.concurrency.ReadingQueue;
 import com.wattwise.data.ReadingRepository;
+import com.wattwise.data.SettingsRepository;
 import com.wattwise.exception.InvalidReadingException;
 import com.wattwise.logic.ReadingValidator;
 import com.wattwise.model.MeterReading;
 import com.wattwise.util.Constants;
+import com.wattwise.util.CycleHelper;
 
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
@@ -36,7 +38,7 @@ import java.util.Locale;
 /**
  * Daily entry screen: allows the user to save a meter reading or undo the last one.
  * Supports date selection via DatePickerDialog and back-dated readings.
- * Recent readings are shown in a clean table layout.
+ * Shows real cycle total in the green calculation box.
  */
 public class DailyEntryFragment extends Fragment {
 
@@ -49,6 +51,7 @@ public class DailyEntryFragment extends Fragment {
     private LinearLayout recentContainer;
 
     private ReadingRepository readingRepository;
+    private SettingsRepository settingsRepository;
     private ReadingValidator validator;
     private long userId;
 
@@ -69,6 +72,7 @@ public class DailyEntryFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         readingRepository = new ReadingRepository(requireContext());
+        settingsRepository = new SettingsRepository(requireContext());
         validator = new ReadingValidator();
 
         SharedPreferences prefs = requireActivity().getSharedPreferences(Constants.PREF_NAME, 0);
@@ -149,17 +153,31 @@ public class DailyEntryFragment extends Fragment {
         tvPrevious.setText("Previous: " + (previous > 0 ? String.format(Locale.US, "%.0f", previous) : "—"));
     }
 
+    private void updateCalculationBox() {
+        if (userId == -1) return;
+        int billingDay = settingsRepository.getBillingDay(userId);
+        List<MeterReading> cycleReadings = readingRepository.findByDateRange(
+                userId, CycleHelper.cycleStartIso(billingDay), CycleHelper.todayIso());
+        double cycleTotal = 0;
+        for (MeterReading r : cycleReadings) {
+            cycleTotal += r.getUnitsSinceLast();
+        }
+        MeterReading latest = readingRepository.findLatest(userId);
+        double todayUnits = latest != null ? latest.getUnitsSinceLast() : 0;
+
+        tvCalculation.setText(String.format(Locale.US,
+                "Today: %.0f kWh\nCycle total: %.0f kWh", todayUnits, cycleTotal));
+    }
+
     private void updatePreviousAndRecent() {
         updatePreviousForSelectedDate();
+        updateCalculationBox();
 
         recentContainer.removeAllViews();
         List<MeterReading> all = readingRepository.findAll(userId);
         int limit = Math.min(5, all.size());
         int textPrimary = resolveThemeColor(android.R.attr.textColorPrimary);
         int green = requireContext().getColor(R.color.green_success);
-
-        SimpleDateFormat iso = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
-        SimpleDateFormat displayFmt = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
 
         for (int i = 0; i < limit; i++) {
             MeterReading r = all.get(i);
@@ -168,7 +186,6 @@ public class DailyEntryFragment extends Fragment {
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setPadding(8, 10, 8, 10);
 
-            // Date
             TextView tvDate = new TextView(requireContext());
             tvDate.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.2f));
             tvDate.setText(r.getDate());
@@ -176,7 +193,6 @@ public class DailyEntryFragment extends Fragment {
             tvDate.setTextSize(12);
             row.addView(tvDate);
 
-            // Reading
             TextView tvReading = new TextView(requireContext());
             tvReading.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
             tvReading.setText(String.format(Locale.US, "%.0f", r.getReading()));
@@ -184,7 +200,6 @@ public class DailyEntryFragment extends Fragment {
             tvReading.setTextSize(12);
             row.addView(tvReading);
 
-            // +Units
             TextView tvUnits = new TextView(requireContext());
             tvUnits.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.8f));
             tvUnits.setGravity(Gravity.END);
@@ -194,11 +209,9 @@ public class DailyEntryFragment extends Fragment {
             tvUnits.setTypeface(null, android.graphics.Typeface.BOLD);
             row.addView(tvUnits);
 
-            // Divider line
             View divider = new View(requireContext());
-            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, 1);
-            divider.setLayoutParams(dlp);
+            divider.setLayoutParams(new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, 1));
             divider.setBackgroundColor(0x22888888);
 
             recentContainer.addView(row);
@@ -246,7 +259,6 @@ public class DailyEntryFragment extends Fragment {
             Thread.currentThread().interrupt();
         }
 
-        tvCalculation.setText("Today: " + String.format(Locale.US, "%.0f", units) + " kWh");
         etMeterReading.setText("");
         updatePreviousAndRecent();
 
