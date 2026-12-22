@@ -22,12 +22,12 @@
             app:layout_constraintTop_toTopOf="parent" />
 
         <!-- Logo -->
-        <View
+        <ImageView
             android:id="@+id/logoView"
-            android:layout_width="64dp"
-            android:layout_height="64dp"
-            android:layout_marginTop="28dp"
-            android:background="@drawable/ic_launcher_bolt"
+            android:layout_width="72dp"
+            android:layout_height="72dp"
+            android:layout_marginTop="24dp"
+            android:src="@drawable/ic_launcher_bolt_rounded"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
