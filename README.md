@@ -31,3 +31,6 @@
 
 ## Note
 This app provides estimates only. Actual K-Electric bills may differ due to tariff updates, FCA months, and government taxes.
+
+## Download
+[Download APK v1.0](https://github.com/HaffadKhan/WattWise/releases/download/v1.0/app-debug.apk)
